@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Записати підхід</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:var(--tg-theme-bg-color,#fff);--text:var(--tg-theme-text-color,#111);--hint:var(--tg-theme-hint-color,#6b7280);
+--field:var(--tg-theme-secondary-bg-color,#f1f3f5);--btn:var(--tg-theme-button-color,#2a7de1);--btnt:var(--tg-theme-button-text-color,#fff);--err:var(--tg-theme-destructive-text-color,#d92d20)}
+*{box-sizing:border-box}
+body{margin:0;padding:20px 16px;background:var(--bg);color:var(--text);font:16px/1.4 system-ui,sans-serif}
+form{max-width:420px;margin:0 auto}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+label{display:block;font-weight:600;margin-bottom:6px}
+input{width:100%;height:64px;border:2px solid transparent;border-radius:12px;background:var(--field);color:var(--text);font-size:30px;font-weight:600;text-align:center}
+input:focus{outline:none;border-color:var(--btn)}
+input[aria-invalid=true]{border-color:var(--err)}
+p{margin:10px 0 0;color:var(--hint);font-size:14px}
+#err{color:var(--err);min-height:20px}
+button{width:100%;height:54px;margin-top:8px;border:0;border-radius:12px;background:var(--btn);color:var(--btnt);font-size:18px;font-weight:600}
+</style>
+</head>
+<body>
+<form id="f" novalidate>
+  <div class="two">
+    <div><label for="w">Вага, кг</label><input id="w" inputmode="decimal" autocomplete="off" enterkeyhint="next" maxlength="6"></div>
+    <div><label for="r">Повторення</label><input id="r" inputmode="numeric" autocomplete="off" enterkeyhint="done" maxlength="3"></div>
+  </div>
+  <p>Вправа без ваги? Лиши перше поле порожнім. У планці пиши секунди замість повторень.</p>
+  <p id="err" role="alert"></p>
+  <button type="submit">Зберегти</button>
+</form>
+<script>
+const tg = window.Telegram && window.Telegram.WebApp;
+if (tg) tg.ready();
+const w = document.getElementById('w'), r = document.getElementById('r'), err = document.getElementById('err');
+function fail(field, text) { err.textContent = text; field.setAttribute('aria-invalid', 'true'); field.focus(); }
+[w, r].forEach(x => x.addEventListener('input', () => { err.textContent = ''; x.removeAttribute('aria-invalid'); }));
+w.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); r.focus(); } });
+document.getElementById('f').addEventListener('submit', e => {
+  e.preventDefault();
+  const weight = w.value.trim().replace(',', '.'), reps = r.value.trim();
+  if (weight && (!/^\d{1,4}(\.\d{1,2})?$/.test(weight) || +weight > 1000)) return fail(w, 'Вага: число до 1000, наприклад 22,5');
+  if (!/^\d{1,3}$/.test(reps) || +reps < 1) return fail(r, 'Впиши повторення цілим числом, наприклад 10');
+  tg.sendData(JSON.stringify({ w: weight, r: reps }));
+});
+w.focus();
+</script>
+</body>
+</html>
